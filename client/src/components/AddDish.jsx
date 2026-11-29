@@ -36,7 +36,7 @@ function AddDish({ hallName, onAdded }) {
   return (
     <form className="add-dish-form" aria-label="Add a dish" onSubmit={handleSubmit}>
       <label htmlFor="add-dish-name">Dish name</label>
-      <div className="add-dish-row">
+      <div className="inline-form">
         <input
           id="add-dish-name"
           required

@@ -11,18 +11,23 @@ const hallPhotos = {
 
 function Home() {
   const [halls, setHalls] = useState([]);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("/api/halls")
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load the dining halls.");
+        return response.json();
+      })
       .then((data) => setHalls(data))
-      .catch((error) => console.log(error));
+      .catch(() => setError("Could not load the dining halls. Try refreshing the page."));
   }, []);
 
   return (
     <div>
       <h1>Dining Halls</h1>
       <p className="page-subtitle">Choose a dining hall to see its menu.</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       <div className="card-grid">
         {halls.map((hall) => (

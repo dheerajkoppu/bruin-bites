@@ -65,7 +65,7 @@ function FindFriends({ following, onFollowed }) {
     <section>
       <h2>Find Friends</h2>
 
-      <form onSubmit={handleSearch}>
+      <form className="inline-form" onSubmit={handleSearch}>
         <input
           type="search"
           aria-label="Find friends"

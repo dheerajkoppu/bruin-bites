@@ -7,46 +7,39 @@ import { useAuth } from "../context/useAuth.js";
 
 function Hall() {
   const { hallName } = useParams();
+  // Keying by hall resets the search and filter when you switch halls.
+  return <HallMenu key={hallName} hallName={hallName} />;
+}
+
+function HallMenu({ hallName }) {
   const user = useAuth()?.user;
   const [dishes, setDishes] = useState([]);
+  const [error, setError] = useState("");
   const [selectedDiet, setSelectedDiet] = useState("all");
   const [searchText, setSearchText] = useState("");
 
   useEffect(() => {
-    setSelectedDiet("all");
-    setSearchText("");
-
     fetch("/api/halls/" + encodeURIComponent(hallName) + "/dishes")
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load this menu.");
+        return response.json();
+      })
       .then((data) => setDishes(data))
-      .catch((error) => console.log(error));
+      .catch(() => setError("Could not load this menu. Try refreshing the page."));
   }, [hallName]);
 
-  let visibleDishes = [];
-
-  for (let i = 0; i < dishes.length; i++) {
-    const dish = dishes[i];
-
-    if (!dish.name.toLowerCase().includes(searchText.trim().toLowerCase())) {
-      continue;
-    }
-
-    if (selectedDiet === "all") {
-      visibleDishes.push(dish);
-    } else if (selectedDiet === "vegetarian" && dish.vegetarian) {
-      visibleDishes.push(dish);
-    } else if (selectedDiet === "vegan" && dish.vegan) {
-      visibleDishes.push(dish);
-    } else if (selectedDiet === "glutenFree" && dish.glutenFree) {
-      visibleDishes.push(dish);
-    }
-  }
+  const normalizedSearch = searchText.trim().toLowerCase();
+  const visibleDishes = dishes.filter(
+    (dish) =>
+      dish.name.toLowerCase().includes(normalizedSearch) &&
+      (selectedDiet === "all" || dish[selectedDiet]),
+  );
 
   return (
     <div>
       <h1>{hallName}</h1>
 
-      <TopDishes key={hallName} hallName={hallName} />
+      <TopDishes hallName={hallName} />
 
       <div className="filter-bar">
         <input
@@ -76,7 +69,9 @@ function Hall() {
         <AddDish hallName={hallName} onAdded={(dish) => setDishes((current) => [...current, dish])} />
       )}
 
-      {visibleDishes.length === 0 && (
+      {error && <p className="form-error" role="alert">{error}</p>}
+
+      {!error && visibleDishes.length === 0 && (
         <p className="empty-state">No dishes match your search or filter.</p>
       )}
 
