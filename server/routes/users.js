@@ -131,4 +131,15 @@ router.get("/me/want-to-try", requireLogin, async (request, response) => {
   response.status(200).json({ wantToTry: user.wantToTry });
 });
 
+router.get("/:username", async (request, response) => {
+  const { username } = request.params;
+
+  const user = await User.findOne({ username }).select("username badges");
+  if (!user) {
+    throw new HttpError(404, "User not found");
+  }
+
+  response.status(200).json(user);
+});
+
 export default router;
