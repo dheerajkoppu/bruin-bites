@@ -1,4 +1,4 @@
-// Contract for #60: GET /api/users/:username returns { username, badges: [{ name, earnedAt }] }.
+// GET /api/users/:username returns { username, badges: [{ name, earnedAt }] }; descriptions live on the client.
 const descriptions = {
   "First Bite": "Rank your first dish.",
   "Hall Hopper": "Rank a dish at every dining hall.",

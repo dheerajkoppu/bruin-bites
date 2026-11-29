@@ -456,6 +456,37 @@ select {
   font-weight: 600;
 }
 
+.rating-photo input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.dish-meta a {
+  font-weight: 600;
+}
+
+.rating-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
 .dish-photos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 240px));
@@ -560,13 +591,13 @@ select {
   font-weight: 600;
 }
 
-.add-dish-row {
+.inline-form {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.add-dish-row input {
+.inline-form input {
   flex: 1 1 220px;
   min-width: 0;
   padding: 10px 12px;

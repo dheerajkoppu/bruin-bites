@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useAuth } from "../context/useAuth.js";
 import CompareDishes from "../components/CompareDishes.jsx";
 import WantToTry from "../components/WantToTry.jsx";
@@ -144,11 +144,14 @@ function DishDetails({ id }) {
     <div>
       <h1>{dish.name}</h1>
 
-      <p>{dish.hall}</p>
-
-      {dish.vegetarian && <p>Vegetarian</p>}
-      {dish.vegan && <p>Vegan</p>}
-      {dish.glutenFree && <p>Gluten Free</p>}
+      <div className="dish-meta">
+        <Link to={`/halls/${encodeURIComponent(dish.hall)}`}>{dish.hall}</Link>
+        <div className="tags">
+          {dish.vegetarian && <span className="tag">Vegetarian</span>}
+          {dish.vegan && <span className="tag">Vegan</span>}
+          {dish.glutenFree && <span className="tag">Gluten Free</span>}
+        </div>
+      </div>
 
       {user ? (
         <WantToTry key={user._id || user.email} dish={dish} />
@@ -186,26 +189,17 @@ function DishDetails({ id }) {
         </div>
       )}
 
-      <button
-        disabled={ratingDisabled}
-        onClick={() => startRating("liked")}
-      >
-        Liked it
-      </button>
-
-      <button
-        disabled={ratingDisabled}
-        onClick={() => startRating("fine")}
-      >
-        It was fine
-      </button>
-
-      <button
-        disabled={ratingDisabled}
-        onClick={() => startRating("disliked")}
-      >
-        Didn't like it
-      </button>
+      <div className="rating-buttons">
+        <button disabled={ratingDisabled} onClick={() => startRating("liked")}>
+          Liked it
+        </button>
+        <button disabled={ratingDisabled} onClick={() => startRating("fine")}>
+          It was fine
+        </button>
+        <button disabled={ratingDisabled} onClick={() => startRating("disliked")}>
+          Didn't like it
+        </button>
+      </div>
 
       {selectedGroup !== null && (
         <CompareDishes

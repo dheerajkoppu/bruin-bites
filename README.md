@@ -15,8 +15,11 @@ Built with React (Vite), Express, and MongoDB.
 - **Rate and rank** a dish as "Liked it", "It was fine", or "Didn't like it". The app then asks "Which was better?" against dishes you already ranked in that group, binary searching for the new dish's spot. Each ranking turns into a score out of 10.
 - **Photos:** attach a JPG or PNG when you rate a dish. Everyone sees it on the dish page.
 - **Top this week:** each hall page lists its 10 best dishes from the last 7 days, averaged across everyone's rankings (a dish needs at least 3 rankings to show up).
+- **Add a dish:** logged-in users can add a dish missing from a hall's menu, with optional vegetarian, vegan, and gluten-free tags.
+- **Want to try:** save dishes from their dish page to a list on your profile, and remove them once you've tried them.
+- **Badges:** earn "First Bite" for ranking your first dish and "Hall Hopper" for ranking a dish at every dining hall. Badges show on your profile and your friends' profiles, and the app tells you when you earn a new one.
 - **Friends:** search for users, follow them, see their ranked lists, and read a feed of their newest rankings.
-- **Accounts:** sign up, log in, and log out. Rating, uploading photos, following, and the feed all require logging in.
+- **Accounts:** sign up, log in, and log out. Rating, adding dishes, uploading photos, the want-to-try list, following, and the feed all require logging in.
 
 ## Running it locally
 
@@ -111,6 +114,7 @@ erDiagram
     USER ||--o{ PHOTO : uploads
     DISH ||--o{ PHOTO : has
     USER }o--o{ USER : follows
+    USER }o--o{ DISH : "wants to try"
 
     USER {
         ObjectId _id
@@ -118,6 +122,8 @@ erDiagram
         string username "unique, 3-30 chars"
         string password "bcrypt hash, never returned"
         ObjectId[] following
+        ObjectId[] wantToTry
+        object[] badges "name and earnedAt"
     }
     DISH {
         ObjectId _id
@@ -162,14 +168,18 @@ sequenceDiagram
         Student->>Compare: picks one
         Note over Compare: halves the range of possible positions
     end
+    Compare->>API: GET /api/users/:username (badges before)
     Compare->>API: POST /api/ratings { dishId, group, position }
     API->>DB: shift the dishes below that position down by 1, then save the rating
+    API->>DB: award "First Bite" / "Hall Hopper" if earned
     API-->>Compare: saved rating
+    Compare->>API: GET /api/users/:username (badges after)
+    Note over Compare: new badges = after minus before
     opt a photo was attached
         Dish->>API: POST /api/dishes/:id/photos
         API->>DB: store the image
     end
-    Dish->>Student: "Rating saved!"
+    Dish->>Student: "Rating saved!" and any newly earned badges
 ```
 
 ## API
@@ -196,6 +206,10 @@ Requests and responses are JSON unless noted. Errors look like `{ "error": "mess
 | `POST /api/users/:username/follow` 🔒 | follows them |
 | `DELETE /api/users/:username/follow` 🔒 | unfollows them |
 | `GET /api/users/me/following` 🔒 | `{ following: [{ _id, username }] }` |
+| `GET /api/users/me/want-to-try` 🔒 | `{ wantToTry: [{ _id, name, hall }] }` |
+| `POST /api/users/me/want-to-try` 🔒 `{ dishId }` | adds the dish to your list. 400 for an invalid id, 404 if the dish doesn't exist |
+| `DELETE /api/users/me/want-to-try/:dishId` 🔒 | removes the dish from your list |
+| `GET /api/users/:username` | `{ _id, username, badges: [{ name, earnedAt }] }`. 404 if no such user |
 | `GET /api/users/:username/ratings` 🔒 | their ranked ratings. 403 unless it's you or someone you follow |
 | `GET /api/feed` 🔒 | the newest 50 rankings from people you follow |
 
@@ -205,9 +219,9 @@ Requests and responses are JSON unless noted. Errors look like `{ "error": "mess
 client/
   src/
     pages/        one file per page: Home, Hall, Dish, Search, Login, Signup, Profile, FriendProfile, Feed
-    components/   NavBar, CompareDishes, TopDishes, AddDish, ProfileRatings, FindFriends, FollowingList
+    components/   NavBar, CompareDishes, TopDishes, AddDish, WantToTry, ProfileRatings, ProfileBadges, FindFriends, FollowingList
     context/      AuthContext, which tracks the logged-in user
-    api/          fetch helpers for auth and ratings
+    api/          fetch helpers for auth, ratings, and badges
     App.jsx       routes
     *.test.jsx    Vitest component tests
 server/
@@ -216,6 +230,7 @@ server/
   routes/         one router per feature: auth, halls, dishes, ratings, users, feed, photos
   models/         Mongoose models: User, Dish, Rating, Photo
   middleware/     requireLogin and the error handler
+  utils/          escapeRegExp, so search text is matched literally
   session.js      session cookie setup
   seed.js         loads dishes.json into the database
   test/           API tests against an in-memory MongoDB
@@ -243,9 +258,3 @@ The live site uses its own database, `bruin-bites-prod`, so local testing never 
 ## Photo credits
 
 The Bruin Plate photo is [Carnesale Commons](https://commons.wikimedia.org/wiki/File:UCLA_Carnesale_Commons.jpg) by Yhz1221 on Wikimedia Commons (CC BY-SA 4.0).
-
-### Badges frontend (US14, #63)
-
-The frontend integrates with the API planned in #60; that backend is not implemented in this branch. It expects authenticated `GET /api/users/:username` to return `{ username, badges: [{ name, earnedAt }] }`, where `earnedAt` is an ISO timestamp. Badge names are `First Bite` (rank your first dish) and `Hall Hopper` (rank a dish at every dining hall). The frontend supplies their descriptions; the backend owns all earning rules and persistence.
-
-Own and friend profiles fetch earned badges from this endpoint. After a successful ranking, the client compares badges fetched immediately before and after saving and announces newly earned names. If either badge check fails, the ranking still succeeds and no award is claimed. Photo uploads do not affect badge announcements. Until #60 is available, profiles show a badge loading error with a retry button. Badge tests mock this contract; live integration depends on #60.
