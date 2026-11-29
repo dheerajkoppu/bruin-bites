@@ -35,6 +35,12 @@ const userSchema = new mongoose.Schema(
       ref: "Dish",
       default: [],
     },
+    badges: [
+  {
+    name: { type: String, enum: ["First Bite", "Hall Hopper"] },
+    earnedAt: { type: Date },
+  },
+],
   },
   {
     timestamps: true,
@@ -60,5 +66,12 @@ userSchema.methods.checkPassword = function (candidate) {
 };
 
 const User = mongoose.model("User", userSchema);
+
+export async function awardBadge(userId, badgeName) {
+  await User.updateOne(
+    { _id: userId, "badges.name": { $ne: badgeName } },
+    { $push: { badges: { name: badgeName, earnedAt: new Date() } } },
+  );
+}
 
 export default User;

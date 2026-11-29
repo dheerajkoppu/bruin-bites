@@ -4,6 +4,7 @@ import { HttpError } from "../middleware/errorHandler.js";
 import { requireLogin } from "../middleware/requireLogin.js";
 import Dish from "../models/Dish.js";
 import Rating, { groupRanges, rankedRatingsFor } from "../models/Rating.js";
+import { awardBadge } from "../models/User.js";
 
 const router = Router();
 
@@ -64,6 +65,15 @@ router.post("/", requireLogin, async (request, response) => {
   }
 
   const newRating = await Rating.create({ user: userId, dish: dishId, group, position: cappedPosition });
+
+  await awardBadge(userId, "First Bite");
+  const allHalls = await Dish.distinct("hall");
+  const ratedDishIds = await Rating.distinct("dish", { user: userId });
+  const ratedHalls = await Dish.distinct("hall", { _id: { $in: ratedDishIds } });
+
+  if (allHalls.length === ratedHalls.length) {
+    await awardBadge(userId, "Hall Hopper");
+  }
   response.status(201).json(newRating);
 });
 
